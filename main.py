@@ -23,14 +23,27 @@ def save_data(notes):
     except Exception:
         pass
 
+def make_btn(label, on_click, bg="#2A2B2E", text_color="white", pad_x=12, pad_y=8, bold=False):
+    # Tugma vidjetlari o'rniga o'zgarmas Container + Text yechimi
+    return ft.Container(
+        content=ft.Text(
+            label,
+            color=text_color,
+            size=13,
+            weight="bold" if bold else None
+        ),
+        bgcolor=bg,
+        padding=ft.Padding(pad_x, pad_y, pad_x, pad_y) if hasattr(ft, "Padding") else 8,
+        border_radius=10,
+        on_click=on_click
+    )
+
 def main(page: ft.Page):
-    # --- PAGE CONFIGURATION ---
     page.title = "Qaydnoma Pro"
     page.padding = 14
     page.scroll = "auto"
     page.bgcolor = "#121212"
 
-    # --- STATE ---
     notes = load_data()
     state = {
         "tab": "notes",       # "notes", "archive", "trash"
@@ -42,7 +55,6 @@ def main(page: ft.Page):
     colors_dark = ["#1E1F22", "#2C2224", "#28261E", "#1C2922", "#1B2531", "#261E2E"]
     colors_light = ["#FFFFFF", "#FAD2CF", "#FEEFC3", "#CEEAD6", "#D2E3FC", "#E9D2FD"]
 
-    # --- CONTROLS ---
     search_field = ft.TextField(
         label="Qaydlarni qidirish...",
         dense=True,
@@ -52,7 +64,7 @@ def main(page: ft.Page):
     notes_container = ft.Column(spacing=10)
     status_text = ft.Text("", size=12, color="grey")
 
-    # Inline muharrir (Dialog o'rniga 100% xavfsiz Card)
+    # Inline muharrir (Container asosida)
     edit_id = {"value": None}
     title_input = ft.TextField(label="Sarlavha (ixtiyoriy)", dense=True)
     body_input = ft.TextField(
@@ -63,34 +75,26 @@ def main(page: ft.Page):
     )
     color_row = ft.Row(spacing=8)
 
-    editor_card = ft.Card(
+    editor_box = ft.Container(
         visible=False,
-        content=ft.Container(
-            padding=12,
-            content=ft.Column(
-                spacing=8,
-                controls=[
-                    ft.Text("Qaydnoma", size=15, weight="bold"),
-                    title_input,
-                    body_input,
-                    color_row,
-                    ft.Row(
-                        alignment="spaceBetween",
-                        controls=[
-                            ft.OutlinedButton(
-                                content=ft.Text("Bekor qilish"),
-                                on_click=lambda e: close_editor()
-                            ),
-                            ft.ElevatedButton(
-                                content=ft.Text("Saqlash"),
-                                bgcolor="#1A73E8",
-                                color="white",
-                                on_click=lambda e: save_note_action()
-                            )
-                        ]
-                    )
-                ]
-            )
+        bgcolor="#1E1F22",
+        border_radius=14,
+        padding=14,
+        content=ft.Column(
+            spacing=10,
+            controls=[
+                ft.Text("Qaydnoma muharriri", size=15, weight="bold", color="white"),
+                title_input,
+                body_input,
+                color_row,
+                ft.Row(
+                    alignment="spaceBetween",
+                    controls=[
+                        make_btn("Bekor qilish", lambda e: close_editor(), bg="#3C4043", text_color="white"),
+                        make_btn("Saqlash", lambda e: save_note_action(), bg="#1A73E8", text_color="white", bold=True)
+                    ]
+                )
+            ]
         )
     )
 
@@ -113,12 +117,13 @@ def main(page: ft.Page):
                     bgcolor=c,
                     border_radius=16,
                     padding=6,
-                    content=ft.Text("✓" if is_sel else "", size=13, weight="bold"),
+                    content=ft.Text("✓" if is_sel else "", size=13, weight="bold", color="#1A73E8"),
                     on_click=select_color(c)
                 )
             )
 
     def open_editor(note=None):
+        editor_box.bgcolor = "#1E1F22" if state["dark"] else "#FFFFFF"
         if note:
             edit_id["value"] = note["id"]
             title_input.value = note.get("title", "")
@@ -130,11 +135,11 @@ def main(page: ft.Page):
             body_input.value = ""
             state["color"] = colors_dark[0] if state["dark"] else colors_light[0]
         build_color_picker()
-        editor_card.visible = True
+        editor_box.visible = True
         page.update()
 
     def close_editor():
-        editor_card.visible = False
+        editor_box.visible = False
         edit_id["value"] = None
         page.update()
 
@@ -171,7 +176,6 @@ def main(page: ft.Page):
         close_editor()
         render()
 
-    # --- HANDLERS ---
     def toggle_done(note_id):
         def _handler(e):
             for n in notes:
@@ -223,6 +227,7 @@ def main(page: ft.Page):
     def build_note_card(note):
         text_color = "#E8EAED" if state["dark"] else "#202124"
         sub_color = "#9AA0A6" if state["dark"] else "#5F6368"
+        btn_bg = "#2C2D30" if state["dark"] else "#E8EAED"
         card_bg = note.get("color", "#1E1F22" if state["dark"] else "#FFFFFF")
 
         if not state["dark"] and card_bg in colors_dark:
@@ -238,25 +243,25 @@ def main(page: ft.Page):
             actions = ft.Row(
                 alignment="spaceBetween",
                 controls=[
-                    ft.TextButton(content=ft.Text("Tahrir", size=12), on_click=edit_click(note)),
-                    ft.TextButton(content=ft.Text("Arxiv", size=12), on_click=change_status(note["id"], "archive")),
-                    ft.TextButton(content=ft.Text("O'chir", size=12, color="red"), on_click=change_status(note["id"], "trash")),
+                    make_btn("Tahrir", edit_click(note), bg=btn_bg, text_color=text_color, pad_x=8, pad_y=4),
+                    make_btn("Arxiv", change_status(note["id"], "archive"), bg=btn_bg, text_color=text_color, pad_x=8, pad_y=4),
+                    make_btn("O'chir", change_status(note["id"], "trash"), bg=btn_bg, text_color="#F28B82", pad_x=8, pad_y=4),
                 ]
             )
         elif state["tab"] == "archive":
             actions = ft.Row(
                 alignment="spaceBetween",
                 controls=[
-                    ft.TextButton(content=ft.Text("Qaytarish", size=12), on_click=change_status(note["id"], "notes")),
-                    ft.TextButton(content=ft.Text("O'chir", size=12, color="red"), on_click=change_status(note["id"], "trash")),
+                    make_btn("Qaytarish", change_status(note["id"], "notes"), bg=btn_bg, text_color=text_color, pad_x=8, pad_y=4),
+                    make_btn("O'chir", change_status(note["id"], "trash"), bg=btn_bg, text_color="#F28B82", pad_x=8, pad_y=4),
                 ]
             )
         else:
             actions = ft.Row(
                 alignment="spaceBetween",
                 controls=[
-                    ft.TextButton(content=ft.Text("Tiklash", size=12, color="green"), on_click=change_status(note["id"], "notes")),
-                    ft.TextButton(content=ft.Text("Yo'q qilish", size=12, color="red"), on_click=delete_forever(note["id"])),
+                    make_btn("Tiklash", change_status(note["id"], "notes"), bg=btn_bg, text_color="#81C995", pad_x=8, pad_y=4),
+                    make_btn("Yo'q qilish", delete_forever(note["id"]), bg=btn_bg, text_color="#F28B82", pad_x=8, pad_y=4),
                 ]
             )
 
@@ -266,8 +271,9 @@ def main(page: ft.Page):
             ft.Row(
                 vertical_alignment="center",
                 controls=[
-                    ft.TextButton(
+                    ft.Container(
                         content=ft.Text(check_mark, size=18, color=text_color),
+                        padding=4,
                         on_click=toggle_done(note["id"])
                     ),
                     ft.Text(
@@ -292,10 +298,22 @@ def main(page: ft.Page):
             border_radius=12,
             padding=10,
             expand=True,
-            content=ft.Column(spacing=4, controls=card_controls)
+            content=ft.Column(spacing=6, controls=card_controls)
         )
 
+    nav_row = ft.Row(spacing=6)
+
+    def build_nav():
+        nav_row.controls.clear()
+        tabs = [("notes", "Qaydlar"), ("archive", "Arxiv"), ("trash", "Chiqitdon")]
+        for key, label in tabs:
+            active = (state["tab"] == key)
+            bg = "#1A73E8" if active else ("#2A2B2E" if state["dark"] else "#E0E0E0")
+            tc = "white" if active else ("#E8EAED" if state["dark"] else "#202124")
+            nav_row.controls.append(make_btn(label, switch_tab(key), bg=bg, text_color=tc, bold=active))
+
     def render(e=None):
+        build_nav()
         notes_container.controls.clear()
         query = search_field.value.lower().strip() if search_field.value else ""
 
@@ -336,36 +354,24 @@ def main(page: ft.Page):
         vertical_alignment="center",
         controls=[
             search_field,
-            ft.OutlinedButton(content=ft.Text("⊞"), on_click=toggle_grid),
-            ft.OutlinedButton(content=ft.Text("◐"), on_click=toggle_theme),
+            make_btn("⊞", toggle_grid, bg="#2A2B2E", text_color="white"),
+            make_btn("◐", toggle_theme, bg="#2A2B2E", text_color="white"),
         ]
     )
 
-    nav_bar = ft.Row(
+    action_bar = ft.Row(
         alignment="spaceBetween",
         controls=[
-            ft.Row(
-                spacing=6,
-                controls=[
-                    ft.OutlinedButton(content=ft.Text("Qaydlar"), on_click=switch_tab("notes")),
-                    ft.OutlinedButton(content=ft.Text("Arxiv"), on_click=switch_tab("archive")),
-                    ft.OutlinedButton(content=ft.Text("Chiqitdon"), on_click=switch_tab("trash")),
-                ]
-            ),
-            ft.ElevatedButton(
-                content=ft.Text("+ Yangi", weight="bold"),
-                bgcolor="#1A73E8",
-                color="white",
-                on_click=lambda e: open_editor()
-            )
+            nav_row,
+            make_btn("+ Yangi", lambda e: open_editor(), bg="#1A73E8", text_color="white", bold=True)
         ]
     )
 
     page.add(
         top_bar,
-        nav_bar,
+        action_bar,
         status_text,
-        editor_card,
+        editor_box,
         ft.Divider(height=1),
         notes_container
     )
